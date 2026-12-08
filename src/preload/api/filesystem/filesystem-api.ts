@@ -205,6 +205,13 @@ export type FilesystemApi = {
     }) => Promise<string>
     /** Removes temp copies once their upload or staging settled. */
     discardConvertedImages: (paths: string[]) => Promise<void>
+    importLocalChatAttachments: (args: {
+      paths: string[]
+      access?: LocalFileAccess
+    }) => Promise<{
+      imported: { sourcePath: string; path: string }[]
+      failed: { sourcePath: string; reason: string }[]
+    }>
     /** Local only: the first or deepest symlink below `rootPath` on the way to `path`, or null (the root watch can't see past one). */
     findSymlinkBelowRoot: (args: {
       rootPath: string

@@ -2,7 +2,7 @@ import {
   readBrowserAttachmentFile,
   releaseBrowserAttachmentFiles
 } from '@/lib/files/drop/browser-attachment-files'
-import { userNamedFileAccess } from '@/lib/files/access/local-file-access'
+import { chatImageAccess, userNamedFileAccess } from '@/lib/files/access/local-file-access'
 import {
   nativeChatAttachmentOwnerChangedNotice,
   nativeChatAttachmentUnreadableNotice
@@ -14,6 +14,7 @@ import {
 } from '../../drafts/native-chat-draft-attachment-staging'
 import { structuredAgentSessionDraftScopeKey } from '../../drafts/native-chat-draft-scope'
 import { isAgentInlineImagePath } from '../../../../../../shared/native-chat/input/composer/agent-inline-image-types'
+import { isCommittedAgentSessionAttachmentPath } from '../../../../../../shared/agent-session/agent-session-attachments'
 import { nativeChatPendingAttachmentScope } from '../chips/native-chat-pending-attachment-scopes'
 import type {
   NativeChatAttachmentFocusOptions,
@@ -85,6 +86,49 @@ export async function attachNativeChatLocalAttachmentPaths(args: {
     }
     if (readable.length === 0) {
       setNotice(nativeChatAttachmentUnreadableNotice())
+      return
+    }
+    // Local structured chats must own their inline images: clipboard/temp sources vanish after restart.
+    if (owner.kind === 'local' && owner.structuredSessionId) {
+      const needsStore = readable.filter(
+        ({ path }) =>
+          isAgentInlineImagePath(path) && !isCommittedAgentSessionAttachmentPath(path)
+      )
+      if (needsStore.length > 0) {
+        const { imported, failed } = await window.api.fs.importLocalChatAttachments({
+          paths: needsStore.map(({ path }) => path),
+          access: chatImageAccess()
+        })
+        const bySource = new Map(imported.map((entry) => [entry.sourcePath, entry.path]))
+        for (const { sourcePath } of failed) {
+          const entry = readable.find(({ path }) => path === sourcePath)
+          if (entry) {
+            chips.drop(entry.chipId)
+          }
+        }
+        const remapped: typeof readable = []
+        for (const entry of readable) {
+          if (failed.some(({ sourcePath }) => sourcePath === entry.path)) {
+            continue
+          }
+          remapped.push({
+            ...entry,
+            path: bySource.get(entry.path) ?? entry.path
+          })
+        }
+        readable.length = 0
+        readable.push(...remapped)
+        if (readable.length === 0) {
+          setNotice(nativeChatAttachmentUnreadableNotice())
+          return
+        }
+      }
+    }
+    if (isAbandoned()) {
+      return
+    }
+    if (!ownerStillCurrent()) {
+      setNotice(nativeChatAttachmentOwnerChangedNotice())
       return
     }
     const prepared = pending.splice(0)

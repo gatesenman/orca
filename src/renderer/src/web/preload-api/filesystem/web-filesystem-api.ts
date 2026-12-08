@@ -189,6 +189,10 @@ export function createFileApi(): NonNullable<Partial<PreloadApi>['fs']> {
     },
     resolveDroppedPathsForAgent: async () => ({ resolvedPaths: [], skipped: [], failed: [] }),
     uploadPathsToAgentSessionAttachments: uploadBrowserFilesToWebAgentSessionAttachments,
+    importLocalChatAttachments: async ({ paths }: { paths: string[] }) => ({
+      imported: paths.map((path) => ({ sourcePath: path, path })),
+      failed: []
+    }),
     abortAgentSessionAttachmentUpload: async () => {},
     onAgentSessionAttachmentUploadProgress: () => noopUnsubscribe,
     // Why: the paired web client watches nothing, so there is no symlinked folder to add a watch for.

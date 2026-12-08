@@ -199,6 +199,13 @@ export const fsApi = {
   }): Promise<string> => ipcRenderer.invoke('fs:saveConvertedImage', args),
   discardConvertedImages: (paths: string[]): Promise<void> =>
     ipcRenderer.invoke('fs:discardConvertedImages', paths),
+  importLocalChatAttachments: (args: {
+    paths: string[]
+    access?: import('../../../shared/file-access/local-file-access').LocalFileAccess
+  }): Promise<{
+    imported: { sourcePath: string; path: string }[]
+    failed: { sourcePath: string; reason: string }[]
+  }> => ipcRenderer.invoke('fs:importLocalChatAttachments', args),
   findSymlinkBelowRoot: (args: {
     rootPath: string
     path: string

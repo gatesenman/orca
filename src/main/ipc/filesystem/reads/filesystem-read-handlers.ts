@@ -238,6 +238,22 @@ export function registerFilesystemReadHandlers(
     return discardConvertedAgentImages(paths)
   })
 
+  // Local structured chats copy pasted/dropped images into the store so temp clipboard paths can vanish.
+  ipc.handle(
+    'fs:importLocalChatAttachments',
+    async (
+      _event,
+      args: { paths: string[]; access?: LocalFileAccess }
+    ) => {
+      const { importLocalPathsIntoChatAttachmentStore } =
+        await import('../../../native-chat/agent-session-attachments/import-local-chat-attachment')
+      const paths = Array.isArray(args?.paths) ? args.paths.filter((p) => typeof p === 'string') : []
+      return importLocalPathsIntoChatAttachmentStore(paths, (filePath) =>
+        resolveLocalFileRequestPath(filePath, args?.access, store)
+      )
+    }
+  )
+
   ipc.handle(
     'fs:findSymlinkBelowRoot',
     (

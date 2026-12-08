@@ -21,7 +21,8 @@ const FILESYSTEM_READ_CHANNELS = [
   'fs:pathsExist',
   'fs:pathExists',
   'fs:saveConvertedImage',
-  'fs:discardConvertedImages'
+  'fs:discardConvertedImages',
+  'fs:importLocalChatAttachments'
 ] as const
 const FILESYSTEM_WRITE_CHANNELS = [
   'fs:writeFile',
